@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+
+<title>Friday Night Funkin Clone</title>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+}
+
+body{
+    overflow:hidden;
+    background:#111;
+    font-family:Arial, sans-serif;
+}
+
+canvas{
+    display:block;
+    background:linear-gradient(to bottom,#1f1f1f,#0b0b0b);
+}
+
+#hud{
+    position:absolute;
+    top:15px;
+    left:15px;
+    color:white;
+    font-size:28px;
+    z-index:10;
+}
+
+#info{
+    position:absolute;
+    bottom:15px;
+    left:15px;
+    color:#ccc;
+    font-size:18px;
+}
+</style>
+</head>
+
+<body>
+
+<div id="hud">
+    Score: <span id="score">0</span>
+</div>
+
+<div id="info">
+    Hit notes with ← ↓ ↑ →
+</div>
+
+<canvas id="game"></canvas>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+const scoreText = document.getElementById("score");
+
+const lanes = 4;
+const laneWidth = 120;
+const laneGap = 20;
+const noteSize = 80;
+
+const hitY = 180;
+
+const laneKeys = [
+    "ArrowLeft",
+    "ArrowDown",
+    "ArrowUp",
+    "ArrowRight"
+];
+
+const laneColors = [
+    "#ff4d4d",
+    "#4dff88",
+    "#4da6ff",
+    "#ffd24d"
+];
+
+let score = 0;
+let combo = 0;
+
+const notes = [];
+
+function resize(){
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+}
+
+window.addEventListener("resize", resize);
+
+function spawnNote(){
+    const lane = Math.floor(Math.random() * lanes);
+
+    notes.push({
+        lane: lane,
+        y: canvas.height + 100,
+        speed: 6,
+        hit: false
+    });
+}
+
+setInterval(spawnNote, 650);
+
+document.addEventListener("keydown", e => {
+
+    const lane = laneKeys.indexOf(e.key);
+
+    if(lane !== -1){
+        hitNote(lane);
+    }
+
+});
+
+function hitNote(lane){
+
+    for(let i = 0; i < notes.length; i++){
+
+        const note = notes[i];
+
+        if(
+            note.lane === lane &&
+            Math.abs(note.y - hitY) < 60 &&
+            !note.hit
+        ){
+
+            note.hit = true;
+
+            combo++;
+
+            score += 100 * combo;
+
+            scoreText.innerText = score;
+
+            return;
+        }
+    }
+
+    combo = 0;
+
+    score -= 50;
+
+    scoreText.innerText = score;
+}
+
+function drawBackground(){
+
+    ctx.fillStyle = "#161616";
+    ctx.fillRect(0,0,canvas.width,canvas.height);
+
+}
+
+function drawLanes(){
+
+    const totalWidth =
+        lanes * laneWidth +
+        (lanes - 1) * laneGap;
+
+    const startX =
+        (canvas.width - totalWidth) / 2;
+
+    for(let i = 0; i < lanes; i++){
+
+        const x =
+            startX + i * (laneWidth + laneGap);
+
+        ctx.fillStyle = "#222";
+        ctx.fillRect(x,0,laneWidth,canvas.height);
+
+        ctx.fillStyle = laneColors[i];
+        ctx.fillRect(
+            x,
+            hitY - noteSize / 2,
+            laneWidth,
+            noteSize
+        );
+
+        ctx.fillStyle = "#000";
+        ctx.font = "42px Arial";
+        ctx.textAlign = "center";
+
+        let arrow = "";
+
+        if(i === 0) arrow = "←";
+        if(i === 1) arrow = "↓";
+        if(i === 2) arrow = "↑";
+        if(i === 3) arrow = "→";
+
+        ctx.fillText(
+            arrow,
+            x + laneWidth / 2,
+            hitY + 15
+        );
+    }
+}
+
+function drawNotes(){
+
+    const totalWidth =
+        lanes * laneWidth +
+        (lanes - 1) * laneGap;
+
+    const startX =
+        (canvas.width - totalWidth) / 2;
+
+    for(let i = notes.length - 1; i >= 0; i--){
+
+        const note = notes[i];
+
+        note.y -= note.speed;
+
+        const x =
+            startX +
+            note.lane * (laneWidth + laneGap);
+
+        if(!note.hit){
+
+            ctx.fillStyle = laneColors[note.lane];
+
+            ctx.fillRect(
+                x + 18,
+                note.y,
+                laneWidth - 36,
+                noteSize
+            );
+        }
+
+        if(note.y < -100 || note.hit){
+            notes.splice(i,1);
+        }
+    }
+}
+
+function drawCombo(){
+
+    ctx.fillStyle = "white";
+    ctx.font = "32px Arial";
+    ctx.textAlign = "center";
+
+    ctx.fillText(
+        "Combo: " + combo,
+        canvas.width / 2,
+        60
+    );
+}
+
+function gameLoop(){
+
+    drawBackground();
+
+    drawLanes();
+
+    drawNotes();
+
+    drawCombo();
+
+    requestAnimationFrame(gameLoop);
+}
+
+gameLoop();
+</script>
+
+</body>
+</html>
